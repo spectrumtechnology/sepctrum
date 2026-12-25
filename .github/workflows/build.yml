@@ -1,0 +1,45 @@
+name: Build Spectrum Software
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Tools
+        run: |
+          pip install pyinstaller
+          choco install innosetup -y
+      - name: Build EXE
+        run: pyinstaller --onefile --windowed --name Spectrum_CRM app.py
+      - name: Build Installer
+        run: |
+          @"
+          [Setup]
+          AppName=Spectrum Technology CRM
+          AppVersion=1.0
+          DefaultDirName={autopf}\SpectrumTechnologyCRM
+          DefaultGroupName=Spectrum Technology CRM
+          OutputDir=installer
+          OutputBaseFilename=Spectrum_Technology_Setup
+          Compression=lzma
+          SolidCompression=yes
+          [Files]
+          Source: "dist\Spectrum_CRM.exe"; DestDir: "{app}"; Flags: ignoreversion
+          [Icons]
+          Name: "{group}\Spectrum Technology CRM"; Filename: "{app}\Spectrum_CRM.exe"
+          Name: "{commondesktop}\Spectrum Technology CRM"; Filename: "{app}\Spectrum_CRM.exe"
+          "@ | Out-File -FilePath setup.iss -Encoding ASCII
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" setup.iss
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectrum_Technology_Setup_ZIP
+          path: installer/Spectrum_Technology_Setup.exe
